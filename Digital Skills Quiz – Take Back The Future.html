@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Digital Skills Quiz – Take Back The Future</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body { font-family: Arial, sans-serif; background:#f0f4f8; margin:0; padding:0; color:#111; }
+#container { max-width:900px; margin:20px auto; background:#fff; padding:20px; border-radius:10px; box-shadow:0 4px 10px rgba(0,0,0,0.1);}
+h1,h2,h3 { text-align:center; color:#1E3A8A; margin-bottom:10px; }
+#headerLogo { display:block; margin:0 auto 15px auto; width:140px; height:auto; }
+input[type=text], input[type=email], input[type=tel] { width:100%; padding:10px; margin:5px 0; border-radius:5px; border:1px solid #ccc; }
+button { padding:10px 20px; background:#1E3A8A; color:white; border:none; border-radius:5px; cursor:pointer; display:block; margin:20px auto 0 auto; font-size:16px; }
+button:hover { background:#2563EB; }
+.option { display:block; margin:10px 0; padding:10px; border:1px solid #ccc; border-radius:5px; cursor:pointer; transition:0.2s; }
+.option:hover { background:#e0e7ff; }
+.selected { background:#c7d2fe; }
+#timers { display:flex; justify-content:space-around; margin:15px 0; font-weight:bold; color:#1E3A8A; }
+#result { margin-top:20px; font-size:18px; font-weight:bold; text-align:center; }
+section img { display:block; margin:0 auto 10px auto; width:120px; height:auto; }
+#nextBtn { display:block; margin:10px auto; padding:10px 15px; background:#10b981; color:white; border:none; border-radius:5px; cursor:pointer; }
+#summary { background:#e0f2fe; padding:15px; border-radius:8px; margin-bottom:20px; text-align:center; }
+table { width:100%; border-collapse: collapse; margin-top:20px; font-size:14px;}
+table, th, td { border:1px solid #ccc; }
+th, td { padding:10px; text-align:center; }
+th { background:#1E3A8A; color:white; }
+.passed { background:#d1fae5; }
+.failed { background:#fee2e2; }
+
+@media(max-width:600px){
+  #container { margin:10px; padding:10px;}
+  button { width:90%; font-size:14px;}
+  table, th, td { font-size:12px;}
+  section img { width:100px;}
+  #timers { flex-direction:column; gap:5px; }
+}
+</style>
+</head>
+<body>
+<div id="container">
+  <!-- Logo -->
+  <img id="headerLogo" src="tbtf_logo.png" alt="Tbtf Digital Skills Logo">
+
+  <!-- Welcome Summary -->
+  <div id="summary">
+    <h2>Welcome to the Digital Skills Quiz!</h2>
+    <p>This app is a simple and fun way to <strong>learn and test your Microsoft Office skills</strong>. 
+    You will answer questions about <strong>Word, Excel, PowerPoint, Publisher, and Outlook</strong>. 
+    Each question comes with helpful icons and a short timer to track your progress.</p>
+    <p>At the end, you’ll get your <strong>score, percentage, feedback, and total time spent</strong>. 
+    Teachers can also view results in a dashboard to monitor learner progress.</p>
+  </div>
+
+  <!-- Registration Form -->
+  <div id="learnerForm">
+    <h2>Enter Your Details to Start</h2>
+    <input type="text" id="studentName" placeholder="Full Name">
+    <input type="email" id="studentEmail" placeholder="Email">
+    <input type="tel" id="studentCell" placeholder="Cell Number">
+    <button onclick="startQuiz()">Start Quiz</button>
+  </div>
+
+  <!-- Quiz Section -->
+  <div id="quizSection" style="display:none;">
+    <div id="timers">
+      <div id="timer">Total Time Left: 00:00</div>
+      <div id="questionTimer">Question Time Left: 00:00</div>
+    </div>
+    <section id="appSection"></section>
+    <div id="questionCard"></div>
+    <button id="nextBtn" onclick="skipQuestion()" style="display:none;">Next Question</button>
+    <div id="progress"></div>
+  </div>
+
+  <!-- Result -->
+  <div id="result"></div>
+
+  <!-- Teacher Dashboard -->
+  <div id="teacherDashboard" style="display:none;">
+    <h2>Teacher Dashboard</h2>
+    <table id="resultsTable">
+      <thead>
+        <tr>
+          <th>#</th><th>Name</th><th>Email</th><th>Cell</th><th>Score</th><th>Percentage</th>
+          <th>Status</th><th>Feedback</th><th>Total Time (sec)</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// Quiz Settings
+const QUIZ_TIME = 1800;
+const PER_QUESTION_TIME = 60;
+const MAX_TAB_SWITCHES = 2;
+let TEACHER_PASSWORD = "admin123";
+
+// Icons
+const ICONS = {
+  word:"https://img.icons8.com/color/96/000000/ms-word.png",
+  excel:"https://img.icons8.com/color/96/000000/ms-excel.png",
+  powerpoint:"https://img.icons8.com/color/96/000000/ms-powerpoint.png",
+  publisher:"https://img.icons8.com/color/96/000000/microsoft-publisher.png",
+  outlook:"https://img.icons8.com/color/96/000000/ms-outlook.png"
+};
+
+// === Quiz Data ===
+// (Same as your original quizSections array with all questions and images)
+
+let quizSections = [
+{name:"Microsoft Word", questions:[
+  {id:'q1',question:"What is Microsoft Word used for?",options:["Watching videos","Calculations","Typing documents"],correct:"Typing documents",image:ICONS.word},
+  {id:'q2',question:"How do you start Word?",options:["Turn off computer","Open Excel","Click the Word icon"],correct:"Click the Word icon",image:ICONS.word},
+  {id:'q3',question:"Which shortcut is used to bold text?",options:["Ctrl+I","Ctrl+U","Ctrl+B"],correct:"Ctrl+B",image:ICONS.word},
+  {id:'q4',question:"Which feature checks spelling?",options:["Format Painter","Track Changes","Spell Check"],correct:"Spell Check",image:ICONS.word},
+  {id:'q5',question:"How do you save a document for the first time?",options:["File → Open","File → Print","File → Save As"],correct:"File → Save As",image:ICONS.word},
+  {id:'q6',question:"Which option changes text alignment?",options:["Insert → Picture","Review → Comments","Home → Paragraph → Alignment"],correct:"Home → Paragraph → Alignment",image:ICONS.word},
+  {id:'q7',question:"What does Track Changes do?",options:["Changes font color","Saves the file","Tracks edits in the document"],correct:"Tracks edits in the document",image:ICONS.word},
+  {id:'q8',question:"Which tab adds pictures?",options:["Home → Font","Review → Comments","Insert → Picture"],correct:"Insert → Picture",image:ICONS.word},
+  {id:'q9',question:"How do you make text italic?",options:["Ctrl+B","Ctrl+U","Ctrl+I"],correct:"Ctrl+I",image:ICONS.word},
+  {id:'q10',question:"What is a Word template?",options:["A formula","A chart","Pre-designed document layout"],correct:"Pre-designed document layout",image:ICONS.word}
+]},
+{name:"Excel", questions:[
+  {id:'q11',question:"What is a cell?",options:["A row of numbers","A column of letters","A single box where data is entered"],correct:"A single box where data is entered",image:ICONS.excel},
+  {id:'q12',question:"What is a row?",options:["Vertical series","A single cell","Horizontal series of cells"],correct:"Horizontal series of cells",image:ICONS.excel},
+  {id:'q13',question:"What is a column?",options:["Horizontal series","Single cell","Vertical series of cells"],correct:"Vertical series of cells",image:ICONS.excel},
+  {id:'q14',question:"What does =SUM(A1:A5) do?",options:["Counts numbers","Multiplies numbers","Adds numbers"],correct:"Adds numbers",image:ICONS.excel},
+  {id:'q15',question:"Which feature sorts data?",options:["Format Painter","Merge Cells","Sort & Filter"],correct:"Sort & Filter",image:ICONS.excel},
+  {id:'q16',question:"How do you create a chart?",options:["Home → Font","Page Layout → Margins","Insert → Chart"],correct:"Insert → Chart",image:ICONS.excel},
+  {id:'q17',question:"What does a spreadsheet help with?",options:["Writing letters","Creating slides","Organizing numbers and text"],correct:"Organizing numbers and text",image:ICONS.excel},
+  {id:'q18',question:"Which formula adds numbers?",options:["=COUNT()","=MULT()","=SUM()"],correct:"=SUM()",image:ICONS.excel},
+  {id:'q19',question:"How do you save an Excel file?",options:["File → Print","Insert → Picture","File → Save or Save As"],correct:"File → Save or Save As",image:ICONS.excel},
+  {id:'q20',question:"What is a worksheet?",options:["A chart","A slide","Single tab of a workbook"],correct:"Single tab of a workbook",image:ICONS.excel}
+]},
+{name:"PowerPoint", questions:[
+  {id:'q21',question:"What is PowerPoint used for?",options:["Typing documents","Calculations","Creating slides"],correct:"Creating slides",image:ICONS.powerpoint},
+  {id:'q22',question:"How do you add a new slide?",options:["Insert → Picture","File → Save","Home → New Slide"],correct:"Home → New Slide",image:ICONS.powerpoint},
+  {id:'q23',question:"Which view shows slides full-screen?",options:["Normal","Outline","Slide Show"],correct:"Slide Show",image:ICONS.powerpoint},
+  {id:'q24',question:"How do you insert an image?",options:["Design → Themes","Review → Notes","Insert → Picture"],correct:"Insert → Picture",image:ICONS.powerpoint},
+  {id:'q25',question:"What does Slide Layout do?",options:["Changes background color only","Saves the file","Defines arrangement of text and objects"],correct:"Defines arrangement of text and objects",image:ICONS.powerpoint},
+  {id:'q26',question:"How do you duplicate a slide?",options:["File → Save As","Home → Paste","Right-click → Duplicate Slide"],correct:"Right-click → Duplicate Slide",image:ICONS.powerpoint},
+  {id:'q27',question:"How do you start a slideshow?",options:["Insert → Picture","File → Print","Slide Show → From Beginning"],correct:"Slide Show → From Beginning",image:ICONS.powerpoint},
+  {id:'q28',question:"Which tab adds animations?",options:["Insert","Design","Animations"],correct:"Animations",image:ICONS.powerpoint},
+  {id:'q29',question:"How do you add speaker notes?",options:["Insert → Chart","Design → Slide Size","Click Notes at bottom"],correct:"Click Notes at bottom",image:ICONS.powerpoint},
+  {id:'q30',question:"How do you save a presentation?",options:["File → Print","Insert → Picture","File → Save"],correct:"File → Save",image:ICONS.powerpoint}
+]},
+{name:"Publisher", questions:[
+  {id:'q31',question:"What is Publisher used for?",options:["Watching videos","Typing letters","Flyers, brochures, documents"],correct:"Flyers, brochures, documents",image:ICONS.publisher},
+  {id:'q32',question:"How do you insert an image?",options:["Home → Bold","File → Print","Insert → Picture"],correct:"Insert → Picture",image:ICONS.publisher},
+  {id:'q33',question:"How do you change text color?",options:["Insert → Picture","Page Layout → Margins","Home → Font Color"],correct:"Home → Font Color",image:ICONS.publisher},
+  {id:'q34',question:"What is a Publisher template?",options:["A chart","Slide Show","Pre-designed layout"],correct:"Pre-designed layout",image:ICONS.publisher},
+  {id:'q35',question:"How do you save a Publisher file?",options:["File → Print","Insert → Picture","File → Save or Save As"],correct:"File → Save or Save As",image:ICONS.publisher},
+  {id:'q36',question:"How do you add text boxes?",options:["Home → Font","Design → Theme","Insert → Text Box"],correct:"Insert → Text Box",image:ICONS.publisher},
+  {id:'q37',question:"How do you change page size?",options:["File → Save","Insert → Picture","Page Design → Size"],correct:"Page Design → Size",image:ICONS.publisher},
+  {id:'q38',question:"How do you preview before printing?",options:["File → Save As","Insert → Picture","File → Print Preview"],correct:"File → Print Preview",image:ICONS.publisher},
+  {id:'q39',question:"How do you group objects?",options:["Insert → Picture","Home → Font","Select → Right-click → Group"],correct:"Select → Right-click → Group",image:ICONS.publisher},
+  {id:'q40',question:"Which tab adds shapes?",options:["Home → Font","Design → Slide Size","Insert → Shapes"],correct:"Insert → Shapes",image:ICONS.publisher}
+]},
+{name:"Microsoft Outlook", questions:[
+  {id:'o1',question:"What is Outlook mainly used for?",options:["Video Editing","Playing music","Email communication"],correct:"Email communication",image:ICONS.outlook},
+  {id:'o2',question:"Which tab allows creating a new email?",options:["Insert","View","Home"],correct:"Home",image:ICONS.outlook},
+  {id:'o3',question:"How do you attach a file to an email?",options:["Insert → Picture","Home → Attach File","New Email → Attach File"],correct:"New Email → Attach File",image:ICONS.outlook},
+  {id:'o4',question:"Which feature schedules emails to be sent later?",options:["Send Now","Track Changes","Delay Delivery"],correct:"Delay Delivery",image:ICONS.outlook},
+  {id:'o5',question:"How can you categorize emails?",options:["Right-click → Categorize","Insert → Chart","File → Save"],correct:"Right-click → Categorize",image:ICONS.outlook},
+  {id:'o6',question:"What is the shortcut to reply to an email?",options:["Ctrl+S","Ctrl+N","Ctrl+R"],correct:"Ctrl+R",image:ICONS.outlook},
+  {id:'o7',question:"Which feature flags emails for follow-up?",options:["Track Changes","Follow-Up Flag","Insert Picture"],correct:"Follow-Up Flag",image:ICONS.outlook},
+  {id:'o8',question:"What does CC mean?",options:["Content Copy","Create Copy","Carbon Copy"],correct:"Carbon Copy",image:ICONS.outlook},
+  {id:'o9',question:"What does BCC mean?",options:["Basic Copy","Background Copy","Blind Carbon Copy"],correct:"Blind Carbon Copy",image:ICONS.outlook},
+  {id:'o10',question:"Where do you set up an email signature?",options:["Insert → Picture","Home Tab","File → Options → Mail"],correct:"File → Options → Mail",image:ICONS.outlook}
+]}
+];
+
+// === Variables ===
+let currentSection=0, currentQuestion=0;
+let answers={}, studentName="", studentEmail="", studentCell="";
+let totalTime=QUIZ_TIME, questionTime=PER_QUESTION_TIME;
+let totalTimer, questionTimer, tabSwitchCount=0;
+let studentStartTime, questionStartTime, studentTimes = [];
+
+// === Start Quiz ===
+function startQuiz(){
+  studentName=document.getElementById('studentName').value.trim();
+  studentEmail=document.getElementById('studentEmail').value.trim();
+  studentCell=document.getElementById('studentCell').value.trim();
+  if(!studentName||!studentEmail||!studentCell){ alert("Enter all details including cell number"); return; }
+  document.getElementById('learnerForm').style.display='none';
+  document.getElementById('quizSection').style.display='block';
+  studentStartTime=new Date().getTime();
+  startTotalTimer();
+  loadSection();
+}
+
+// === Load Section and Question ===
+function loadSection(){
+  if(currentSection>=quizSections.length){ submitQuiz(); return; }
+  const section=quizSections[currentSection];
+  document.getElementById('appSection').innerHTML=`<h2>${section.name}</h2>`;
+  currentQuestion=0;
+  loadQuestion();
+}
+
+function loadQuestion(){
+  const section=quizSections[currentSection];
+  if(currentQuestion>=section.questions.length){ currentSection++; loadSection(); return; }
+  const q=section.questions[currentQuestion];
+  const container=document.getElementById('questionCard');
+  container.innerHTML=`<img src="${q.image}" alt="Logo"><h3>Q${currentQuestion+1}: ${q.question}</h3>`;
+  questionStartTime=new Date().getTime();
+  let options=[...q.options];
+  options.sort(()=>Math.random()-0.5);
+  options.forEach(opt=>{
+    const div=document.createElement('div');
+    div.className='option'; div.textContent=opt;
+    div.onclick=()=>{ 
+      let timeTaken=Math.round((new Date().getTime()-questionStartTime)/1000);
+      studentTimes.push({question:q.id,time:timeTaken});
+      answers[q.id]=opt;
+      currentQuestion++; resetQuestionTimer(); loadQuestion();
+    };
+    container.appendChild(div);
+  });
+  document.getElementById('nextBtn').style.display='block';
+  document.getElementById('progress').textContent=`Question ${currentQuestion+1} of ${section.questions.length}`;
+}
+
+function skipQuestion(){ currentQuestion++; loadQuestion(); resetQuestionTimer(); }
+
+// === Timers ===
+function startTotalTimer(){
+  totalTimer=setInterval(()=>{
+    let min=Math.floor(totalTime/60), sec=totalTime%60;
+    document.getElementById('timer').textContent=`Total Time Left: ${min}:${sec<10?'0':''}${sec}`;
+    totalTime--;
+    if(totalTime<0){ clearInterval(totalTimer); clearInterval(questionTimer); submitQuiz(); }
+  },1000);
+}
+
+function resetQuestionTimer(){
+  clearInterval(questionTimer); questionTime=PER_QUESTION_TIME;
+  questionTimer=setInterval(()=>{
+    let min=Math.floor(questionTime/60), sec=questionTime%60;
+    document.getElementById('questionTimer').textContent=`Question Time Left: ${min}:${sec<10?'0':''}${sec}`;
+    questionTime--;
+    if(questionTime<0){ clearInterval(questionTimer); currentQuestion++; loadQuestion(); }
+  },1000);
+}
+
+// === Tab Switch Warning ===
+window.addEventListener("blur", ()=>{
+  tabSwitchCount++;
+  if(tabSwitchCount>=MAX_TAB_SWITCHES){ alert("Switched tabs too many times! Auto-submit."); submitQuiz(); }
+  else alert(`Warning! Do not leave quiz tab (${tabSwitchCount}/${MAX_TAB_SWITCHES})`);
+});
+
+// === Submit Quiz ===
+function submitQuiz(){
+  clearInterval(totalTimer); clearInterval(questionTimer);
+  let score=0, totalQ=0;
+  quizSections.forEach(sec=>{ totalQ+=sec.questions.length; sec.questions.forEach(q=>{ if(answers[q.id]===q.correct) score++; }); });
+  let percentage=Math.round(score/totalQ*100);
+  let feedback=percentage<50?"Needs Improvement":(percentage<75?"Good Job":"Excellent");
+  let totalTimeTaken=Math.round((new Date().getTime()-studentStartTime)/1000);
+  let allResults=JSON.parse(localStorage.getItem("allLearners"))||{};
+  allResults[studentEmail]={name:studentName,email:studentEmail,cell:studentCell,score,percentage,feedback,totalTime:totalTimeTaken,questionTimes:studentTimes};
+  localStorage.setItem("allLearners",JSON.stringify(allResults));
+  document.getElementById('quizSection').style.display='none';
+  document.getElementById('result').innerHTML=
+    `<h2>${studentName}, your score is ${score}/${totalQ}</h2>
+     <h3>${percentage}%</h3>
+     <p>${feedback}</p>
+     <p>Total Time Taken: ${totalTimeTaken} seconds</p>
+     <button onclick="showTeacherDashboard()">View Dashboard</button>`;
+}
+
+// === Teacher Dashboard ===
+function showTeacherDashboard(){
+  const pass=prompt("Enter teacher password:");
+  if(pass!==TEACHER_PASSWORD){ alert("Wrong Password"); return; }
+  document.getElementById('teacherDashboard').style.display='block';
+  loadDashboard();
+}
+
+function loadDashboard(){
+  const data=JSON.parse(localStorage.getItem("allLearners"))||{};
+  const tbody=document.querySelector("#resultsTable tbody");
+  tbody.innerHTML="";
+  let i=1;
+  for(const email in data){
+    const r=data[email];
+    const row=document.createElement('tr');
+    row.className=r.percentage>=50?"passed":"failed";
+    row.innerHTML=`
+      <td>${i}</td><td>${r.name}</td><td>${r.email}</td><td>${r.cell}</td>
+      <td>${r.score}</td><td>${r.percentage}%</td>
+      <td>${r.percentage>=50?"Passed":"Failed"}</td>
+      <td>${r.feedback}</td>
+      <td>${r.totalTime}</td>
+      <td><button onclick="deleteLearner('${r.email}')">Delete</button></td>`;
+    tbody.appendChild(row);
+    i++;
+  }
+}
+
+function deleteLearner(email){
+  if(confirm("Delete this learner?")){
+    const data=JSON.parse(localStorage.getItem("allLearners"))||{};
+    delete data[email];
+    localStorage.setItem("allLearners",JSON.stringify(data));
+    loadDashboard();
+  }
+}
+</script>
+</body>
+</html>
